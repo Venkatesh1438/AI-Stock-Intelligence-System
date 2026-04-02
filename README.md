@@ -17,12 +17,6 @@ and generates automated investment recommendations using live financial metrics.
 
 ---
 
-## 🏗️ Architecture
-
-![Workflow](AI stock.png)
-
----
-
 ## ⚙️ Tech Stack
 
 - n8n (Workflow Automation)
