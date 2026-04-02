@@ -19,7 +19,7 @@ and generates automated investment recommendations using live financial metrics.
 
 ## 🏗️ Architecture
 
-![Workflow](screenshots/workflow.png)
+![Workflow](AI stock.png)
 
 ---
 
@@ -43,12 +43,6 @@ and generates automated investment recommendations using live financial metrics.
 6. Generate recommendation using AI
 7. Send alerts via Telegram
 
----
-
-## 📂 Files
-
-- `workflow.json` → n8n workflow export
-- `screenshots/` → workflow images
 
 ---
 
@@ -62,4 +56,4 @@ and generates automated investment recommendations using live financial metrics.
 
 ## 👨‍💻 Author
 
-Your Name
+Venkatesh Yallabilli
