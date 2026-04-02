@@ -1,0 +1,671 @@
+{
+  "name": "AI Stock intelligence system",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        -688
+      ],
+      "id": "6d2af674-a185-4a3d-a10a-68e684e8e324",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "url": "https://news.google.com/rss/search?q=stock+market+india",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.2,
+      "position": [
+        224,
+        -688
+      ],
+      "id": "2200124b-7c98-41d3-9361-f33302622484",
+      "name": "RSS Read"
+    },
+    {
+      "parameters": {
+        "batchSize": 2,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        448,
+        -688
+      ],
+      "id": "2d34a7bf-a3ec-4fe0-acc0-b25e6de27c2b",
+      "name": "Loop Over Items"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "name": "Replace Me",
+      "typeVersion": 1,
+      "position": [
+        672,
+        -608
+      ],
+      "id": "5dac1976-47a7-4cc8-a93d-6475e7aaab26",
+      "placeholder": true
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={\n  \"title\": \"{{$json.title}}\",\n  \"description\": \"{{$json.contentSnippet}}\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        672,
+        -832
+      ],
+      "id": "c90acefb-2547-4dc6-896c-ac6cf2bd443a",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are a financial analysis system.\n\nAnalyze this news:\n\nTitle: {{ $json.title }}\nDescription: {{ $json.description }}\n\nTasks:\n1. Identify sector (Technology, Banking, Energy, Healthcare, FMCG)\n2. Identify sentiment (Positive/Negative/Neutral)\n\nReturn JSON:\n{\n  \"sector\": \"\",\n  \"sentiment\": \"\"\n}",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        896,
+        -832
+      ],
+      "id": "38650241-fc20-4c99-b82b-7236cdc8ce76",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        896,
+        -608
+      ],
+      "id": "e7e4c10a-24e6-42db-ad57-1b77c8086191",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "F0xnvtpnA3BiUJIK",
+          "name": "Google Gemini(PaLM) Api account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "let score = 0;\n\nif ($json.pe < 20) score += 10;\nif ($json.roe > 15) score += 10;\nif ($json.roce > 15) score += 10;\nif ($json.debt < 1) score += 10;\nif ($json.growth > 10) score += 15;\n\nreturn [{ ...$json, score }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2144,
+        -832
+      ],
+      "id": "224a1bf3-a22f-40e0-bb7d-43abecdae07b",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "e0fd5029-e459-494d-83c1-ea98f9ca6a01",
+              "leftValue": "={{$json[\"Sector\"]}}",
+              "rightValue": "={{$node[\"AI Agent\"].json[\"output\"][\"sector\"]}}",
+              "operator": {
+                "type": "dateTime",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1472,
+        -832
+      ],
+      "id": "22e244e5-6e26-420e-8321-59f5846f6982",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are a stock analyst.\n\nStock Data:\n{{$json}}\n\nGive:\n- Recommendation\n- Reason\n\nReturn JSON:\n{\n  \"decision\": \"\",\n  \"reason\": \"\"\n}",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        2368,
+        -832
+      ],
+      "id": "d5dd137d-702f-4f77-8146-68b66e735fe8",
+      "name": "AI Agent1"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        2368,
+        -608
+      ],
+      "id": "5139e87d-b628-4811-8708-e8a0410ac123",
+      "name": "Google Gemini Chat Model1",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "PSq7mD0zwa9RktiK",
+          "name": "Google Gemini(PaLM) Api account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "1491206396",
+        "text": "=📊 Stock Recommendation\n\n{{$json.stock}} → {{$json.decision}}\nReason: {{$json.reason}}\nScore: {{$json.score}}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2720,
+        -832
+      ],
+      "id": "36328de9-e0ff-47cc-98c0-d91701bdd9f6",
+      "name": "Send a text message",
+      "webhookId": "e5883c5c-4d5b-474e-a652-ac700f4f3fab",
+      "credentials": {
+        "telegramApi": {
+          "id": "NyEBXXvimuyq54i7",
+          "name": "Telegram account 4"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "=https://docs.google.com/spreadsheets/d/1__ynjKbN8uWDb5P_Tk8hijTf3QQOHR7Q3mD1xLtR8xA/edit?usp=sharing",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "AI Stocks",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1248,
+        -832
+      ],
+      "id": "c7f4931a-1243-49bd-98fa-9e4803a499fd",
+      "name": "Get row(s) in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "BNuatOa4vE0YWl48",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "=https://financialmodelingprep.com/api/v3/ratios/{{$json[\"Stock\"]}}.NS?WH72zk36ENaGWUvCtdBQFqOwLkyH8D1y",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1920,
+        -832
+      ],
+      "id": "2411ae07-4b61-4b33-8db2-17fb885985b8",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = items[0].json[0];\n\nreturn [{\n  json: {\n    ...$json,\n    PE: data.priceEarningsRatio,\n    ROE: data.returnOnEquity,\n    Debt: data.debtEquityRatio\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1696,
+        -832
+      ],
+      "id": "7cb10684-0312-4a31-89c2-3a2888151b11",
+      "name": "Code in JavaScript2"
+    },
+    {
+      "parameters": {
+        "content": "Schedule Trigger\n\nTriggers the workflow automatically at scheduled intervals (e.g., daily).\nEnables fully automated stock analysis without manual execution.",
+        "height": 144,
+        "width": 352,
+        "color": "#31C49F"
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        944,
+        -1440
+      ],
+      "typeVersion": 1,
+      "id": "97bbb787-0e50-4042-bc77-124b87ca0e5e",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "RSS Feed Read\n\nFetches latest financial news from Google News RSS.\nActs as real-time market data input source.",
+        "height": 128,
+        "width": 352,
+        "color": "#FF6F5C"
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        944,
+        -1264
+      ],
+      "typeVersion": 1,
+      "id": "2f12a098-05ab-4792-821d-4e1708ac5646",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "content": "Limit Data (Code / Split)\n\nLimits processing to 2–3 news items to avoid AI overload and rate limits.\nImproves performance and reduces API/token usage.",
+        "height": 128,
+        "width": 352,
+        "color": "#86DECC"
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        944,
+        -1104
+      ],
+      "typeVersion": 1,
+      "id": "53c3ac6b-a0f2-4d15-80fc-b788c31d5175",
+      "name": "Sticky Note2"
+    },
+    {
+      "parameters": {
+        "content": "Edit Fields (Set Node)\n\nExtracts only title and description from news data.\nReduces unnecessary payload and optimizes AI input",
+        "height": 128,
+        "width": 352,
+        "color": "#898FFE"
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1376,
+        -1440
+      ],
+      "typeVersion": 1,
+      "id": "57083108-6216-4f87-970d-de1e97421415",
+      "name": "Sticky Note3"
+    },
+    {
+      "parameters": {
+        "content": "AI Agent (Sector + Sentiment)\n\nAnalyzes news to identify affected sector and sentiment.\nActs as the core intelligence layer of the system.",
+        "height": 144,
+        "width": 352,
+        "color": "#E0E0E0"
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1376,
+        -1280
+      ],
+      "typeVersion": 1,
+      "id": "07f130ea-0832-4e5a-837a-ffdc67457d05",
+      "name": "Sticky Note4"
+    },
+    {
+      "parameters": {
+        "content": "Google Sheets (Get Rows)\n\nFetches structured stock data (sector, fundamentals).\nActs as a database for stock filtering and analysis.",
+        "height": 128,
+        "width": 352,
+        "color": "#28B446"
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1376,
+        -1104
+      ],
+      "typeVersion": 1,
+      "id": "f58b037a-ebe2-4430-b2d7-aa194f48dcf2",
+      "name": "Sticky Note5"
+    },
+    {
+      "parameters": {
+        "content": "IF Node (Sector Filter)\n\nFilters stocks where sheet sector matches AI-identified sector.\nEnsures only relevant stocks are processed further.",
+        "height": 144,
+        "width": 352,
+        "color": "#33CC78"
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1808,
+        -1440
+      ],
+      "typeVersion": 1,
+      "id": "f48c7167-07e8-4d97-9419-6d7e3e586420",
+      "name": "Sticky Note6"
+    },
+    {
+      "parameters": {
+        "content": "Code Node (Live Scoring)\n\nCalculates stock score using financial metrics (PE, ROE, Debt, etc.).\nTransforms raw data into actionable scoring logic.",
+        "height": 128,
+        "width": 352,
+        "color": "#FF9922"
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1808,
+        -1264
+      ],
+      "typeVersion": 1,
+      "id": "11844da2-e8c3-4cc3-9e9b-d87b8d9f8872",
+      "name": "Sticky Note7"
+    },
+    {
+      "parameters": {
+        "content": "HTTP Node (Finanacial Modeling Prep API)\n\nFetches real-time financial data (PE, ROE, Debt) from API.\nEnables dynamic and up-to-date stock analysis.",
+        "height": 128,
+        "width": 352,
+        "color": "#8F87F7"
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1808,
+        -1104
+      ],
+      "typeVersion": 1,
+      "id": "fd1a9f9c-75eb-4c19-b98a-5344c2b46efe",
+      "name": "Sticky Note8"
+    },
+    {
+      "parameters": {
+        "content": "Code Node (Data Extraction)\n\nParses API response and maps financial metrics into workflow.\nPrepares structured data for scoring and decision-making.",
+        "height": 144,
+        "width": 352,
+        "color": "#FF9922"
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        2240,
+        -1440
+      ],
+      "typeVersion": 1,
+      "id": "982a7147-d37e-46af-92f4-840fc5c396b5",
+      "name": "Sticky Note9"
+    },
+    {
+      "parameters": {
+        "content": "AI Agent (Final Decision)\n\nGenerates final stock recommendation and reasoning.\nConverts scores into human-readable insights.",
+        "height": 128,
+        "width": 352,
+        "color": "#E0E0E0"
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        2240,
+        -1264
+      ],
+      "typeVersion": 1,
+      "id": "5db7ead2-b61d-4cc5-ae95-cea79220a4b9",
+      "name": "Sticky Note10"
+    },
+    {
+      "parameters": {
+        "content": "Telegram Node\n\nSends final stock recommendations to user in real-time.\nActs as the output delivery system.",
+        "height": 128,
+        "width": 352,
+        "color": "#37AEE2"
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        2240,
+        -1104
+      ],
+      "typeVersion": 1,
+      "id": "44a1e6f0-e718-4870-8ae9-dd7f1f61fb70",
+      "name": "Sticky Note11"
+    },
+    {
+      "parameters": {
+        "content": "AI-powered stock intelligence system that ingests real-time financial news\nfrom external sources and processes unstructured data into meaningful insights.\n\nApplies natural language understanding using LLMs to identify sector trends\nand overall market sentiment from news content.\n\nFilters relevant stocks from a structured dataset using sector-based matching logic.\n\nIntegrates financial data from external sources and Google Sheets for validation.\n\nImplements rule-based scoring using key financial metrics like PE, ROE, and debt.\n\nGenerates automated, data-driven investment recommendations with clear reasoning.\n\nOptimized to reduce API calls and handle minimal data for efficient performance.\n\nDesigned as a scalable and modular workflow using n8n for real-world applications.",
+        "height": 352,
+        "width": 624,
+        "color": "#FBFF00"
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        96,
+        -1328
+      ],
+      "typeVersion": 1,
+      "id": "28702475-0060-4df5-ab28-0def96139191",
+      "name": "Sticky Note12"
+    },
+    {
+      "parameters": {
+        "content": "AI Stock Intelligence System",
+        "height": 80,
+        "width": 224,
+        "color": "#FBFF00"
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        272,
+        -1440
+      ],
+      "typeVersion": 1,
+      "id": "dff42f9d-378c-4e71-be4c-139a45b20021",
+      "name": "Sticky Note13"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "RSS Read",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RSS Read": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Replace Me",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Replace Me": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent1": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript2": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "f4c6bc49-6fcb-4f3e-956a-083ab0b8079f",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "58763b791a0850138b2453986ea43780aeb0cba1bff2d66ec7a920e11a312bda"
+  },
+  "id": "3L0SVkYEYSOqAFRY",
+  "tags": []
+}
